@@ -1,0 +1,79 @@
+# Settings for the live-progress HMI on the Raspberry Pi.
+# Later steps add more sections ([server], [controls]); anything left out uses its default.
+
+[duet]
+# The Duet's address on the network, e.g. "192.168.1.50".
+# Give the Duet a fixed address (a DHCP reservation in the router) so this never changes.
+host = ""
+
+# Board password, if one was set with M551 in config.g. Leave empty if none.
+# Stored in plain text: don't share this file once a password is filled in.
+password = ""
+
+# Seconds between status requests. 0.25 = four times a second.
+poll_interval = 0.25
+
+# Seconds to wait for each reply before treating the board as offline.
+timeout = 2.0
+
+[jobs]
+# Where the <part>_job.json files are kept on the Pi. send_gcode.py's [raspberry]
+# machine copies files to ~/gcodes, so send the job file there along with the .nc:
+#     python send_gcode.py part.nc part_job.json --to raspberry
+folder = "~/gcodes"
+
+# How many points behind the Duet's file position the tools can be. The Duet reads
+# moves into a queue before running them; this must be larger than that queue.
+window = 128
+
+# Warn when the live tools are further than this from the planned path (mm).
+off_path_mm = 1.0
+
+[server]
+# "0.0.0.0" = the touchscreen AND laptops on the same network can open the page
+# (http://<pi address>:8080). "127.0.0.1" = only the Pi's own screen.
+host = "0.0.0.0"
+port = 8080
+
+[log]
+# One CSV per job with the live tool positions, for planned-vs-actual comparisons.
+enabled = true
+folder = "logs"        # relative to this file, or an absolute path
+
+[controls]
+# Machine commands from the screen (pause/resume). OFF: the server refuses every
+# command. Turning this on is not enough by itself: the command code is not written
+# yet (see server.py, "Command hook").
+enabled = false
+
+# ---------------------------------------------------------------- tabs on the screen
+# Progress | Duet controls | Camera | Websites
+
+[tabs]
+# Duet tab: Duet Web Control. Empty = http://<[duet] host>. NOTE: this puts the full
+# machine controls (pause, cancel, jog) on the touchscreen. The hardwired E-stop is
+# still the emergency stop.
+duet_url = ""
+
+# Camera and Websites go back to the Progress tab after this many seconds untouched
+# (0 = never). The Duet tab never switches by itself.
+return_after_s = 300
+
+[camera]
+# Address of the live picture. Empty = no camera yet.
+#  - USB webcam on this Pi:  sudo apt install ustreamer, run it (see README), then
+#        url = "http://localhost:8082/stream"
+#  - network (IP) camera: its MJPEG stream address, e.g. "http://192.168.1.60/mjpg/video.mjpg"
+url = ""
+# "image" for an MJPEG stream or a snapshot picture, "page" for a camera's own web page.
+type = "image"
+
+# Websites tab: one [[sites]] block per button. Some websites (Google, most logins)
+# refuse to be shown inside another page; the tab then says so.
+# [[sites]]
+# name = "Duet docs"
+# url  = "https://docs.duet3d.com"
+#
+# [[sites]]
+# name = "Toolpath flow"
+# url  = "http://192.168.1.20:8000/dsif_toolpath_api_flow.html"

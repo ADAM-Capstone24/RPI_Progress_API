@@ -1,0 +1,161 @@
+/* DSIF live-progress HMI. Laid out for a 1024 x 600 touchscreen; scales up for laptops.
+   Colours: dark-mode steps of the reference data-viz palette. Tool colours are
+   categorical (top = orange, bottom = blue, as in the VTK viewer); status colours
+   are reserved for state and always come with an icon and a word. */
+:root {
+  color-scheme: dark;
+  --page:    #0b0b0b;
+  --surface: #191919;
+  --ink:     #efefef;
+  --ink-2:   #9c9c9c;
+  --grid:    #303030;
+  --axis:    #474747;
+  --border:  rgba(255, 255, 255, 0.10);
+  --top:     #e76624;   /* top tool */
+  --bot:     #338ced;   /* bottom tool */
+  --good:    #0aac23;
+  --warning: #fbb315;
+  --serious: #f18a59;
+  --critical:#dc3c3d;
+  font-family: system-ui, -apple-system, "Segoe UI", "DejaVu Sans", sans-serif;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: var(--page); color: var(--ink); overflow: hidden; }
+body { user-select: none; -webkit-user-select: none; }
+/* On the Pi's touchscreen (opened with ?kiosk=1) there is no mouse: hide the pointer. */
+html.kiosk, html.kiosk * { cursor: none !important; }
+
+[hidden] { display: none !important; }
+
+/* Page: tab bar / the selected tab / status line (the status line shows on every tab) */
+#app {
+  height: 100vh;
+  display: grid;
+  grid-template-rows: 48px 1fr 40px;
+  grid-template-areas: "tabs" "content" "status";
+  gap: 1px;
+  background: var(--border);
+}
+.tab { grid-area: content; min-height: 0; background: var(--surface); }
+
+/* ---- tab bar ---- */
+#tabs { grid-area: tabs; display: flex; background: var(--page); }
+#tabs button {
+  flex: 1; font: inherit; font-size: 18px; font-weight: 600; color: var(--ink-2);
+  background: var(--page); border: none; border-bottom: 3px solid transparent; padding: 0 10px;
+}
+#tabs button.active { color: var(--ink); background: var(--surface); border-bottom-color: var(--ink); }
+#tab-pct { font-weight: 400; color: var(--ink-2); font-variant-numeric: tabular-nums; margin-left: 4px; }
+
+/* ---- progress tab: toolpath | readouts, hands underneath ---- */
+#tab-progress {
+  display: grid;
+  grid-template-columns: 1fr 424px;
+  grid-template-rows: 1fr 118px;
+  grid-template-areas: "plan side" "reach reach";
+  gap: 1px;
+  background: var(--border);
+}
+
+/* ---- Duet / camera / website tabs: one full-size frame each ---- */
+.frame-tab { position: relative; }
+.frame-tab iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: var(--surface); }
+#camera-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #000; }
+.tab-msg {
+  position: absolute; inset: 0; display: flex; flex-direction: column; gap: 16px;
+  align-items: center; justify-content: center; text-align: center; padding: 40px;
+  font-size: 20px; line-height: 1.4; color: var(--ink-2); background: var(--surface);
+}
+.msg-body { max-width: 760px; }
+.tab-msg b { display: block; color: var(--ink); font-size: 22px; margin-bottom: 10px; }
+.tab-msg code { font-size: 16px; color: var(--ink); }
+.tab-msg button, #site-buttons button {
+  font: inherit; font-size: 17px; color: var(--ink); background: var(--page);
+  border: 1px solid var(--border); border-radius: 20px; padding: 8px 20px;
+}
+#tab-sites { display: flex; flex-direction: column; }
+#site-buttons { display: flex; gap: 8px; padding: 8px 10px; overflow-x: auto; background: var(--page); }
+#site-buttons button { color: var(--ink-2); white-space: nowrap; }
+#site-buttons button.active { color: var(--ink); border-color: var(--ink); }
+#site-area { flex: 1; }
+
+/* ---- toolpath view ---- */
+#plan { grid-area: plan; position: relative; background: var(--surface); min-height: 0; }
+#canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+#legend {
+  position: absolute; top: 10px; left: 12px; display: flex; gap: 14px;
+  font-size: 13px; color: var(--ink-2);
+}
+#legend span { display: inline-flex; align-items: center; gap: 6px; }
+.dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; }
+.dot.top { background: var(--top); }
+.dot.bot { background: var(--bot); }
+.line { display: inline-block; width: 16px; height: 0; border-top: 2px solid; }
+.line.done { border-color: var(--top); opacity: 0.6; }
+.line.todo { border-color: var(--axis); }
+#scale { position: absolute; left: 12px; bottom: 10px; font-size: 12px; color: var(--ink-2); }
+#scale-bar { height: 6px; border: 1px solid var(--ink-2); border-top: none; margin-bottom: 3px; }
+#plan-msg {
+  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+  font-size: 22px; color: var(--ink-2); text-align: center; padding: 40px; pointer-events: none;
+}
+
+/* ---- readouts ---- */
+#side { grid-area: side; background: var(--surface); padding: 14px 16px; display: flex; flex-direction: column; min-height: 0; }
+.badge {
+  align-self: flex-start; font-size: 22px; font-weight: 600; padding: 4px 12px 5px;
+  border-radius: 6px; border: 1px solid var(--border); color: var(--ink);
+}
+.badge.good     { box-shadow: inset 4px 0 0 var(--good); }
+.badge.warning  { background: var(--warning); color: #0b0b0b; }
+.badge.serious  { background: var(--serious); color: #0b0b0b; }
+.badge.critical { background: var(--critical); color: #fff; }
+.muted { color: var(--ink-2); }
+#job { font-size: 14px; margin: 6px 0 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#tiles { flex: 1; display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: 1fr; gap: 8px; min-height: 0; }
+.tile {
+  background: var(--page); border: 1px solid var(--border); border-radius: 8px;
+  padding: 6px 12px; display: flex; flex-direction: column; justify-content: center; min-height: 0;
+}
+.lbl { font-size: 13px; color: var(--ink-2); }
+.val { font-size: 30px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.val small { font-size: 16px; font-weight: 400; color: var(--ink-2); margin-left: 3px; }
+.tile.alert { border-color: var(--warning); box-shadow: inset 0 0 0 1px var(--warning); }
+
+/* ---- the reaching hands ---- */
+#reach { grid-area: reach; background: var(--surface); }
+#hands { width: 100%; height: 100%; display: block; }
+#pct { font-size: 40px; font-weight: 600; fill: var(--ink); font-variant-numeric: tabular-nums; }
+#hand-left, #hand-right {
+  transform-box: view-box; transform-origin: 0 0;
+  transition: transform 0.35s linear;
+}
+/* The two hands are <use> copies of one drawing. Selectors can't reach into the
+   copies reliably, but CSS variables are inherited by them, so colours go through these. */
+#hands {
+  --hand-ink: var(--ink);  --hand-fill: #2c2c2c;
+  --sleeve-ink: var(--ink-2);  --crease-ink: var(--ink-2);
+}
+#hands.dim { --hand-ink: #6a6a6a; --hand-fill: #222; --sleeve-ink: #4a4a4a; --crease-ink: #4a4a4a; }
+.sleeve { fill: #222; stroke: var(--sleeve-ink); stroke-width: 1.1; }
+.fold   { fill: none; stroke: #3a3a3a; stroke-width: 1.1; }
+.skin   { fill: var(--hand-fill); stroke: var(--hand-ink); stroke-width: 1.3; stroke-linejoin: round; }
+.crease { fill: none; stroke: var(--crease-ink); stroke-width: 1; stroke-linecap: round; }
+#glow { opacity: 0; transition: opacity 0.8s ease; }
+#hands.touching #glow { opacity: 1; }
+#hands.dim #pct    { fill: var(--ink-2); }
+
+/* ---- status line ---- */
+#status {
+  grid-area: status; background: var(--surface); display: flex; align-items: center;
+  justify-content: space-between; gap: 16px; padding: 0 14px; font-size: 16px;
+}
+#s-msg { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#s-right { display: inline-flex; align-items: center; gap: 8px; color: var(--ink-2); white-space: nowrap; }
+#s-dot { background: var(--axis); }
+#s-dot.live { background: var(--good); }
+#status.warning  { background: var(--warning); color: #0b0b0b; }
+#status.warning #s-right { color: #0b0b0b; }
+#status.critical { background: var(--critical); color: #fff; }
+#status.critical #s-right { color: #fff; }

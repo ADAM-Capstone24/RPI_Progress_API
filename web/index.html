@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DSIF live progress</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="hmi.css">
+</head>
+<body>
+<main id="app">
+
+  <!-- Tab bar -->
+  <nav id="tabs" role="tablist">
+    <button role="tab" data-tab="progress" class="active">Progress <span id="tab-pct"></span></button>
+    <button role="tab" data-tab="duet">Duet controls</button>
+    <button role="tab" data-tab="camera">Camera</button>
+    <button role="tab" data-tab="sites">Websites</button>
+  </nav>
+
+  <!-- ============ Tab 1: progress ============ -->
+  <section id="tab-progress" class="tab" role="tabpanel">
+
+  <!-- Top-down view of the toolpath -->
+  <section id="plan" aria-label="Toolpath, top view">
+    <canvas id="canvas"></canvas>
+    <div id="legend">
+      <span><i class="dot top"></i>Top tool</span>
+      <span><i class="dot bot"></i>Bottom tool</span>
+      <span><i class="line done"></i>Formed</span>
+      <span><i class="line todo"></i>To do</span>
+    </div>
+    <div id="scale"><div id="scale-bar"></div><span id="scale-label"></span></div>
+    <div id="plan-msg"></div>
+  </section>
+
+  <!-- Readouts -->
+  <section id="side">
+    <div id="phase" class="badge">Connecting…</div>
+    <div id="job" class="muted">&nbsp;</div>
+    <div id="tiles">
+      <div class="tile"><span class="lbl">Contour</span><span class="val" id="v-contour">–</span></div>
+      <div class="tile"><span class="lbl">Z level</span><span class="val" id="v-z">–</span></div>
+      <div class="tile"><span class="lbl">Planned gap</span><span class="val" id="v-gap">–</span></div>
+      <div class="tile"><span class="lbl">Wall angle</span><span class="val" id="v-wall">–</span></div>
+      <div class="tile"><span class="lbl">Elapsed</span><span class="val" id="v-elapsed">–</span></div>
+      <div class="tile"><span class="lbl">Time left</span><span class="val" id="v-left">–</span></div>
+      <div class="tile"><span class="lbl">Point</span><span class="val" id="v-point">–</span></div>
+      <div class="tile" id="t-dev"><span class="lbl">Off path</span><span class="val" id="v-dev">–</span></div>
+    </div>
+  </section>
+
+  <!-- Progress: two hands reaching for each other; the fingertips touch at 100 % -->
+  <section id="reach">
+    <svg id="hands" viewBox="0 0 1024 118" preserveAspectRatio="xMidYMid meet"
+         role="progressbar" aria-label="Job progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+      <defs>
+        <radialGradient id="glow-fill">
+          <stop offset="0" stop-color="#fff6d8" stop-opacity="0.95"/>
+          <stop offset="0.35" stop-color="#fbb315" stop-opacity="0.45"/>
+          <stop offset="1" stop-color="#fbb315" stop-opacity="0"/>
+        </radialGradient>
+        <!-- One hand, pointing right, wrist at x = 0, fingertip at x ~ 120, y = 0.
+             The sleeve runs far to the left so the arm always reaches the screen edge. -->
+        <g id="hand">
+          <path class="sleeve" d="M-900,-21 L-5,-21 C-1.5,-21 0,-18.5 0,-15 L0,16 C0,19.5 -1.5,21 -5,21 L-900,21 Z"/>
+          <path class="fold" d="M-14,-21 L-14,21 M-60,-21 C-66,-7 -66,7 -60,21 M-150,-21 C-157,-6 -156,8 -148,21
+                                M-245,-21 C-252,-7 -251,7 -243,21 M-340,-21 C-347,-6 -346,8 -338,21
+                                M-435,-21 C-442,-7 -441,7 -433,21 M-530,-21 C-537,-6 -536,8 -528,21"/>
+          <path class="skin" d="M-2,-15 C12,-18 30,-20 44,-17 C56,-14.5 66,-11.5 78,-9 C92,-6.5 104,-4.5 114,-3.2
+                                C121,-2.4 122.5,3.4 115.5,3.8 C104,4.4 92,4.6 80,5.4 C74,5.8 70.5,7.5 70.5,10.5
+                                C70.5,15.5 64.5,17.5 58.5,15.5 C60,19.5 55,22.5 49.5,20.5 C50.5,24.5 45,26.5 40,23.5
+                                C32,24.5 24,22.5 16,20.5 C10,19.5 4,18.5 -2,17.5 Z"/>
+          <path class="crease" d="M20,8 C32,4.5 46,4.5 58,7 C63,8 63.5,11.5 58.5,12 C46,12.5 33,13 22,12.5
+                                  M107,-2.6 C111,-2.6 114.5,-1.8 115.5,0.6
+                                  M58.5,15.5 C55,14.5 52,15 49.5,17 M49.5,20.5 C46,19.5 43,20 40,22"/>
+        </g>
+      </defs>
+      <text id="pct" x="512" y="40" text-anchor="middle">–</text>
+      <circle id="glow" cx="512" cy="84" r="32" fill="url(#glow-fill)"/>
+      <use id="hand-left" href="#hand"/>
+      <use id="hand-right" href="#hand"/>
+    </svg>
+  </section>
+  </section>
+
+  <!-- ============ Tab 2: Duet Web Control ============ -->
+  <section id="tab-duet" class="tab frame-tab" role="tabpanel" hidden>
+    <iframe id="duet-frame" title="Duet Web Control"></iframe>
+    <div class="tab-msg" id="duet-msg"></div>
+  </section>
+
+  <!-- ============ Tab 3: camera ============ -->
+  <section id="tab-camera" class="tab frame-tab" role="tabpanel" hidden>
+    <img id="camera-img" alt="Live camera picture">
+    <iframe id="camera-frame" title="Camera"></iframe>
+    <div class="tab-msg" id="camera-msg"></div>
+  </section>
+
+  <!-- ============ Tab 4: websites ============ -->
+  <section id="tab-sites" class="tab" role="tabpanel" hidden>
+    <div id="site-buttons"></div>
+    <div class="frame-tab" id="site-area">
+      <iframe id="site-frame" title="Website"></iframe>
+      <div class="tab-msg" id="site-msg"></div>
+    </div>
+  </section>
+
+  <!-- Status line (on every tab) -->
+  <footer id="status">
+    <span id="s-msg">Connecting to the HMI server…</span>
+    <span id="s-right"><i id="s-dot" class="dot"></i><span id="s-duet"></span></span>
+  </footer>
+</main>
+<script src="hmi.js"></script>
+</body>
+</html>
